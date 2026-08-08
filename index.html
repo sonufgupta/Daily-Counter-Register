@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Daily Finance & Consumption Register | दैनिक रजिस्टर</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Header & Live Date / Time Banner -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon">
+            <i data-lucide="calculator"></i>
+          </div>
+          <div>
+            <h1 class="brand-title">Daily Counter Register</h1>
+            <p class="brand-subtitle">दैनिक हिसाब व खपत रजिस्टर (Firebase Cloud Sync)</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <!-- Cloud Sync Status Badge -->
+          <div class="cloud-status-badge" id="cloudStatusBadge" title="Firebase Sync Status">
+            <span class="status-dot"></span>
+            <span class="status-text" id="cloudStatusText">Local Storage</span>
+          </div>
+
+          <!-- Google Auth Section -->
+          <div class="auth-section" id="authSection">
+            <button id="googleSignInBtn" class="google-auth-btn" title="Sign in with Google">
+              <svg class="google-icon" viewBox="0 0 24 24">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+              </svg>
+              <span>Google Sign-in</span>
+            </button>
+
+            <div class="user-profile hidden" id="userProfile">
+              <img id="userAvatar" class="user-avatar" src="" alt="User Avatar" />
+              <div class="user-info">
+                <span class="user-name" id="userName">User</span>
+              </div>
+              <button id="signOutBtn" class="sign-out-btn" title="Sign Out">
+                <i data-lucide="log-out"></i>
+              </button>
+            </div>
+          </div>
+
+          <button id="soundToggleBtn" class="icon-btn" title="ध्वनि चालू/बंद करें" aria-label="Toggle Sound">
+            <i data-lucide="volume-2" id="soundIcon"></i>
+          </button>
+          <button id="exportBtn" class="action-pill-btn" title="Excel/CSV डाउनलोड करें">
+            <i data-lucide="download"></i>
+            <span>Export CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Date & Month Display (बड़े अक्षरों में) -->
+      <div class="live-datetime-card">
+        <div class="date-section">
+          <span class="day-badge" id="liveDay">SATURDAY</span>
+          <div class="large-date" id="liveDate">08 AUGUST 2026</div>
+          <div class="month-year-badge">
+            <i data-lucide="calendar"></i>
+            <span id="currentMonthYear">CURRENT MONTH: AUGUST 2026</span>
+          </div>
+        </div>
+        <div class="time-section">
+          <div class="live-clock" id="liveClock">05:18:00</div>
+          <span class="live-ampm" id="liveAmPm">PM</span>
+          <span class="live-dot" title="Live Clock"></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="main-layout">
+      
+      <!-- LEFT SECTION: Item Selection + Big Keypad -->
+      <section class="left-panel">
+        
+        <!-- Item Selector (Tea, Water Bottle & Custom Items) -->
+        <div class="card item-selector-card">
+          <div class="card-header">
+            <div class="section-title">
+              <i data-lucide="check-square" class="title-icon"></i>
+              <span>1. सेलेक्ट करें (Select Item)</span>
+            </div>
+            <button id="addItemBtn" class="small-add-btn">
+              <i data-lucide="plus"></i> नया आइटम जोड़ें
+            </button>
+          </div>
+
+          <div class="item-buttons-grid" id="itemButtonsContainer">
+            <!-- Items will be rendered by JS -->
+          </div>
+
+          <!-- Active Selected Item Indicator -->
+          <div class="active-item-bar" id="activeItemBar">
+            <div class="active-info">
+              <span class="active-label">चयनित (Selected):</span>
+              <span class="active-name" id="activeItemName">🍵 Tea (चाय)</span>
+            </div>
+            <div class="active-rate">
+              <span>दर (Rate):</span>
+              <span class="rate-badge" id="activeItemRate">₹10 / कप</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Keypad Mode Toggle & Display -->
+        <div class="card keypad-card">
+          <div class="keypad-top-bar">
+            <div class="section-title">
+              <i data-lucide="grid" class="title-icon"></i>
+              <span>2. संख्या दर्ज करें (Enter Count)</span>
+            </div>
+            
+            <div class="mode-toggle-group">
+              <button class="mode-btn active" id="modeQuickBtn" title="नंबर दबाते ही तुरंत ऐड हो जाएगा">
+                <i data-lucide="zap"></i> 1-टैप Quick Add
+              </button>
+              <button class="mode-btn" id="modeMultiBtn" title="बड़ा नंबर टाइप करके 'Add' दबाएं">
+                <i data-lucide="edit-3"></i> Type & Add
+              </button>
+            </div>
+          </div>
+
+          <!-- Quantity Display Screen -->
+          <div class="count-screen">
+            <div class="screen-sub" id="screenSubText">चयनित आइटम में जोड़ने हेतु बटन दबाएं</div>
+            <div class="screen-main">
+              <span class="screen-qty-label">मात्रा (Qty):</span>
+              <span class="screen-number" id="screenDisplay">1</span>
+              <span class="screen-unit" id="screenUnit">कप</span>
+            </div>
+            <div class="screen-calc-preview" id="calcPreview">
+              कुल राशि: <strong>₹10</strong>
+            </div>
+          </div>
+
+          <!-- BIG PHONE KEYPAD (789, 456, 123, 0) -->
+          <div class="phone-keypad">
+            <div class="keypad-row">
+              <button class="key-btn num-key" data-num="7">
+                <span class="key-digit">7</span>
+                <span class="key-sub">PQRS</span>
+              </button>
+              <button class="key-btn num-key" data-num="8">
+                <span class="key-digit">8</span>
+                <span class="key-sub">TUV</span>
+              </button>
+              <button class="key-btn num-key" data-num="9">
+                <span class="key-digit">9</span>
+                <span class="key-sub">WXYZ</span>
+              </button>
+            </div>
+            <div class="keypad-row">
+              <button class="key-btn num-key" data-num="4">
+                <span class="key-digit">4</span>
+                <span class="key-sub">GHI</span>
+              </button>
+              <button class="key-btn num-key" data-num="5">
+                <span class="key-digit">5</span>
+                <span class="key-sub">JKL</span>
+              </button>
+              <button class="key-btn num-key" data-num="6">
+                <span class="key-digit">6</span>
+                <span class="key-sub">MNO</span>
+              </button>
+            </div>
+            <div class="keypad-row">
+              <button class="key-btn num-key" data-num="1">
+                <span class="key-digit">1</span>
+                <span class="key-sub">---</span>
+              </button>
+              <button class="key-btn num-key" data-num="2">
+                <span class="key-digit">2</span>
+                <span class="key-sub">ABC</span>
+              </button>
+              <button class="key-btn num-key" data-num="3">
+                <span class="key-digit">3</span>
+                <span class="key-sub">DEF</span>
+              </button>
+            </div>
+            <div class="keypad-row">
+              <button class="key-btn action-key clear-key" id="keyClear" title="Clear Display">
+                <span class="key-digit">C</span>
+                <span class="key-sub">CLEAR</span>
+              </button>
+              <button class="key-btn num-key" data-num="0">
+                <span class="key-digit">0</span>
+                <span class="key-sub">+</span>
+              </button>
+              <button class="key-btn action-key backspace-key" id="keyBackspace" title="Backspace">
+                <i data-lucide="delete" class="key-icon"></i>
+                <span class="key-sub">BACK</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Submit Button (active in Multi-digit mode or for custom submit) -->
+          <div class="keypad-actions">
+            <button class="submit-entry-btn" id="submitEntryBtn">
+              <i data-lucide="plus-circle"></i>
+              <span id="submitBtnText">दर्ज करें (Add 1 Tea)</span>
+            </button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- RIGHT SECTION: Live Totals & Today's History Log -->
+      <section class="right-panel">
+        
+        <!-- Live Totals Summary Cards -->
+        <div class="summary-grid" id="summaryCardsContainer">
+          <!-- Dynamic Summary Cards -->
+        </div>
+
+        <!-- Grand Total Banner for Today & Month -->
+        <div class="grand-total-card">
+          <div class="grand-col">
+            <span class="grand-label">आज का कुल हिसाब (Today Total)</span>
+            <div class="grand-values">
+              <span class="grand-qty" id="todayTotalQty">0 Items</span>
+              <span class="grand-divider">•</span>
+              <span class="grand-amount" id="todayTotalAmount">₹0</span>
+            </div>
+          </div>
+          <div class="grand-col month-col">
+            <span class="grand-label" id="monthTotalLabel">इस माह का कुल (Aug Total)</span>
+            <div class="grand-values">
+              <span class="grand-qty" id="monthTotalQty">0 Items</span>
+              <span class="grand-divider">•</span>
+              <span class="grand-amount" id="monthTotalAmount">₹0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live History Log -->
+        <div class="card history-card">
+          <div class="history-header">
+            <div class="section-title">
+              <i data-lucide="history" class="title-icon"></i>
+              <span>लाइव हिस्ट्री (Live Records)</span>
+            </div>
+            
+            <div class="history-controls">
+              <input type="date" id="historyDateFilter" class="date-filter-input">
+              <button id="todayFilterBtn" class="small-pill-btn active">Today</button>
+              <button id="clearAllBtn" class="clear-all-btn" title="Reset/Clear Records">
+                <i data-lucide="trash-2"></i> Clear
+              </button>
+            </div>
+          </div>
+
+          <!-- Transaction List -->
+          <div class="history-list" id="historyList">
+            <!-- Dynamic History items will be inserted here -->
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- Notification Toast -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Modal: Add / Edit Custom Item -->
+    <div class="modal-overlay" id="itemModal">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 class="modal-title" id="modalTitle">नया आइटम जोड़ें (Add Item)</h3>
+          <button class="modal-close" id="closeItemModal"><i data-lucide="x"></i></button>
+        </div>
+        <form id="itemForm" class="modal-form">
+          <div class="form-group">
+            <label for="itemNameInput">आइटम का नाम (Item Name):</label>
+            <input type="text" id="itemNameInput" placeholder="उदा. Cold Drink, Snacks, Milk" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="itemEmojiInput">इमोजी / आइकॉन (Icon):</label>
+              <input type="text" id="itemEmojiInput" value="☕" maxlength="4" required>
+            </div>
+            <div class="form-group">
+              <label for="itemUnitInput">इकाई (Unit):</label>
+              <input type="text" id="itemUnitInput" placeholder="उदा. बोतल, कप, पैकेट" value="कप" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="itemRateInput">प्रति इकाई मूल्य ₹ (Price per unit):</label>
+            <input type="number" id="itemRateInput" min="0" step="1" value="10" required>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary" id="cancelModalBtn">रद्द करें (Cancel)</button>
+            <button type="submit" class="btn-primary" id="saveItemBtn">सेव करें (Save)</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
